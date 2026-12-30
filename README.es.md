@@ -4,7 +4,7 @@
 
 # StegoGlyph AI
 
-StegoGlyph guarda un mensaje corto dentro de una fotografía y permite leerlo desde otro dispositivo. La aplicación trabaja en local y usa dos redes neuronales pequeñas para decidir dónde escribir y cómo recuperar el mensaje. La contraseña es opcional.
+**Detail es el nuevo método de esteganografía adaptativa de StegoGlyph.** Mejora nuestros primeros prototipos de bloques fijos al ajustar la intensidad de los cambios al contenido de cada foto. Puedes guardar un mensaje corto en un dispositivo y leerlo en otro. Todo el procesamiento se realiza en local.
 
 ## Descargar
 
@@ -26,11 +26,21 @@ StegoGlyph guarda un mensaje corto dentro de una fotografía y permite leerlo de
 
 Para crear una imagen, abre **Encode**, elige una fotografía y escribe tu mensaje. Pulsa **Encode image** y luego **Save PNG**. La aplicación comprueba la lectura antes de ofrecerte guardar la copia.
 
+## Cómo funciona Detail
+
+El método LSB básico guarda un bit del mensaje en la posición menos significativa de un canal de color de un píxel. Detail representa cada bit mediante una medida conjunta del brillo de varios píxeles. En una foto de un lago, por ejemplo, puede aprovechar la textura de los árboles y dejar el cielo liso casi intacto.
+
+El [planificador](core/src/models.rs) combina una pequeña red neuronal con medidas de contraste y color local. El [codificador](core/src/detail.rs) prueba distintas versiones de la foto con varias calidades JPEG antes de guardar el PNG. Una segunda red ayuda a leer los bits y la corrección de errores permite reparar parte de los daños. Redimensionar o volver a comprimir la imagen puede impedir la lectura.
+
+## ¿Quién puede leer el mensaje?
+
+**Sin contraseña, cualquiera que tenga la imagen codificada y un lector compatible puede recuperar el texto.** No necesita la foto original. La suma de comprobación sirve para detectar daños accidentales. Al añadir una contraseña se activa el [cifrado autenticado del mensaje](core/src/packet.rs). En ambos casos, un análisis estadístico puede revelar indicios de que hay información oculta. Detectar esos indicios y leer el texto son tareas distintas.
+
 ## Qué conserva
 
 El formato V14 admite hasta 256 bytes en UTF-8 tras pasar el texto a minúsculas y quitar los espacios. El modelo de lectura está pensado para inglés. **Literal text** muestra los caracteres normalizados. La app identifica por separado las sugerencias de separación de palabras.
 
-Sin contraseña, el mensaje queda sin cifrar. La presencia de un mensaje puede detectarse y una imagen modificada puede dejar de ser legible. [Privacidad, límites y comunicación de incidencias](SECURITY.md).
+[Privacidad, límites y comunicación de incidencias](SECURITY.md).
 
 ## Proyecto
 

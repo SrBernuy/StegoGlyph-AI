@@ -4,7 +4,7 @@
 
 # StegoGlyph AI
 
-StegoGlyph writes a short message into a photo and reads it back on another device. Two small neural networks help the app choose where to write and recover the message. Processing runs locally. Password protection is optional.
+**Detail is StegoGlyph’s new adaptive image steganography method.** It improves on our early fixed-block prototypes by adapting the strength of the changes to each photo. You can write a short message on one device and read it on another. Processing runs locally.
 
 ## Download
 
@@ -26,11 +26,21 @@ StegoGlyph writes a short message into a photo and reads it back on another devi
 
 To make your own, select a photo in **Encode**, enter a message and tap **Encode image**. The app reads back the result before offering **Save PNG**.
 
+## How Detail works
+
+Basic LSB substitution stores one message bit in the least significant position of a single color channel. Detail represents each bit through a combined brightness measurement across multiple pixels. In a picture of a lake, the encoder can use more of the texture in the trees and leave a smooth sky largely alone.
+
+The [planner](core/src/models.rs) combines a small neural network with local contrast and color measurements. The [encoder](core/src/detail.rs) tests candidate images at several JPEG quality settings before saving a PNG. A second network helps read the bits, and error correction can repair some damage. Resizing or recompression can still prevent recovery.
+
+## Who can read the message?
+
+**Without a password, anyone with the encoded image and a compatible reader can recover the text.** They do not need the original photo. The checksum helps detect accidental damage. A password enables [authenticated encryption of the message](core/src/packet.rs). In either mode, a statistical analysis may reveal signs of embedding. Detecting those signs is a separate task from reading the text.
+
 ## What survives the round trip
 
 The V14 format accepts up to 256 UTF-8 bytes after lowercasing and removing whitespace. Word spacing is optimized for English. **Literal text** shows the normalized characters. The app labels suggested word breaks separately.
 
-Without a password the message is unencrypted. The presence of a message can be detected. Editing the picture may prevent recovery. Read the [privacy notes, limitations and reporting instructions](SECURITY.md).
+Read the [privacy notes, limitations and reporting instructions](SECURITY.md).
 
 ## Project
 
