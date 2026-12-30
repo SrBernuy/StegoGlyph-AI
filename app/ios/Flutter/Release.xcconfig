@@ -1,0 +1,3 @@
+#include "Generated.xcconfig"
+OTHER_LDFLAGS = $(inherited) "$(PROJECT_DIR)/Native/libstegoglyph.a" -Wl,-u,_sg_process -Wl,-u,_sg_release -Wl,-export_dynamic -framework Security -framework CoreFoundation
+STRIP_STYLE = non-global

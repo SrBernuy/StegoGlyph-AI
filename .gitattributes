@@ -1,0 +1,12 @@
+* text=auto
+*.sh text eol=lf
+*.dart text eol=lf
+*.rs text eol=lf
+*.txt text eol=lf
+*.md text eol=lf
+*.gz binary
+*.f32 binary
+*.ttf binary
+*.png binary
+*.ico binary
+*.gif binary
