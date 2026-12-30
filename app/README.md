@@ -31,11 +31,11 @@ The script places unsigned packages under `packages/`. Use your own identity for
 
 ## Reproduce the integration tests
 
-After a Windows build, run these commands from the app directory. Download the [sample PNG](https://github.com/SrBernuy/StegoGlyph-AI/releases/download/v1.0.0/StegoGlyph-1.0.0-Open.png) into a temporary directory first.
+After a Windows build, run these commands from the app directory. Download the [original landscape without a message](https://github.com/SrBernuy/StegoGlyph-AI/releases/download/v1.0.0/StegoGlyph-1.0.0-Original.png) to your temporary directory first. The negative control needs the unencoded image.
 
 ```powershell
 $lib = (Resolve-Path ../core/target/release/stegoglyph.dll).Path
-$photo = (Resolve-Path "$env:TEMP/StegoGlyph-1.0.0-Open.png").Path
+$photo = (Resolve-Path "$env:TEMP/StegoGlyph-1.0.0-Original.png").Path
 $frames = (New-Item -ItemType Directory -Force "$env:TEMP/StegoGlyph-frames").FullName
 flutter test --no-pub --dart-define="SG_LIBRARY=$lib" --dart-define="SG_PHOTO=$photo" --dart-define="SG_SHOTS=$frames"
 ```
