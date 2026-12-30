@@ -4,7 +4,7 @@
 
 # StegoGlyph AI
 
-**Detail is StegoGlyph’s new adaptive image steganography method.** It improves on our early fixed-block prototypes by adapting the strength of the changes to each photo. You can write a short message on one device and read it on another. Processing runs locally.
+**StegoGlyph is an AI-powered image steganography app.** Hide a short message in a photo and read it on another device. Two neural networks help adapt the changes to each photo’s texture and recover the message. All processing happens on your device.
 
 ## Download
 
@@ -26,9 +26,9 @@
 
 To make your own, select a photo in **Encode**, enter a message and tap **Encode image**. The app reads back the result before offering **Save PNG**.
 
-## How Detail works
+## How StegoGlyph works
 
-Basic LSB substitution stores one message bit in the least significant position of a single color channel. Detail represents each bit through a combined brightness measurement across multiple pixels. In a picture of a lake, the encoder can use more of the texture in the trees and leave a smooth sky largely alone.
+Basic LSB substitution stores one message bit in the least significant position of a single color channel. StegoGlyph represents each bit through a combined brightness measurement across multiple pixels. In a picture of a lake, the encoder can use more of the texture in the trees and leave a smooth sky largely alone.
 
 The [planner](core/src/models.rs) combines a small neural network with local contrast and color measurements. The [encoder](core/src/detail.rs) tests candidate images at several JPEG quality settings before saving a PNG. A second network helps read the bits, and error correction can repair some damage. Resizing or recompression can still prevent recovery.
 
