@@ -163,11 +163,33 @@ fn extract(p: Profile, values: &[f64], step: f32) -> Option<Vec<u8>> {
 }
 pub fn read(im: &RgbImage) -> Result<Vec<u8>> {
     let layout = Layout::new(im.width() as usize, im.height() as usize);
-    let s = Signal::new(&layout, gray(im).as_raw());
+    let pixels = gray(im);
+    let s = Signal::new(&layout, pixels.as_raw());
+    if let Some(frame) = scan(&s, None) {
+        return Ok(frame);
+    }
+    // Resampling softens fine detail. Compensate in the linear projections
+    // instead of sharpening the user's photo or allocating more RGB copies.
+    let smooth = image::imageops::blur(&pixels, 0.8);
+    let low = Signal::new(&layout, smooth.as_raw());
+    for gain in [0.5, 0.25, 0.85] {
+        if let Some(frame) = scan(&s, Some((&low, gain))) {
+            return Ok(frame);
+        }
+    }
+    Err(INVALID)
+}
+fn scan(s: &Signal, compensate: Option<(&Signal, f64)>) -> Option<Vec<u8>> {
     let mut options = Vec::new();
     let mut projected = Vec::new();
     for (i, p) in PROFILES.iter().enumerate() {
-        let (v, _) = s.project(p.bits());
+        let (mut v, _) = s.project(p.bits());
+        if let Some((low, gain)) = compensate {
+            let (blurred, _) = low.project(p.bits());
+            for (x, y) in v.iter_mut().zip(blurred) {
+                *x += gain * (*x - y);
+            }
+        }
         for step in LEVELS {
             let metric = v
                 .iter()
@@ -186,10 +208,14 @@ pub fn read(im: &RgbImage) -> Result<Vec<u8>> {
     options.sort_by(|x, y| x.0.total_cmp(&y.0));
     for (_, i, step) in options {
         if let Some(frame) = extract(PROFILES[i], &projected[i], step) {
-            return Ok(frame);
+            // Protected data must still pass authenticated decryption in
+            // unseal. For open frames we can already reject a bad checksum.
+            if crate::packet::valid_candidate(&frame) {
+                return Some(frame);
+            }
         }
     }
-    Err(INVALID)
+    None
 }
 struct Job<'a> {
     image: &'a RgbImage,
@@ -286,9 +312,14 @@ impl Job<'_> {
         extract(self.profile, &v, step).as_deref() == Some(frame)
     }
 }
-fn jpeg(im: &RgbImage, quality: u8) -> Result<RgbImage> {
+fn jpeg(
+    im: &RgbImage,
+    quality: u8,
+    table: jpeg_encoder::QuantizationTableType,
+) -> Result<RgbImage> {
     let mut data = Vec::new();
     let mut enc = jpeg_encoder::Encoder::new(&mut data, quality);
+    enc.set_quantization_tables(table.clone(), table);
     enc.set_sampling_factor(jpeg_encoder::SamplingFactor::F_2_2);
     enc.encode(
         im.as_raw(),
@@ -300,6 +331,34 @@ fn jpeg(im: &RgbImage, quality: u8) -> Result<RgbImage> {
     Ok(image::load_from_memory(&data)
         .map_err(|_| INVALID)?
         .into_rgb8())
+}
+// Exercise the combined resize + JPEG channel. Keep the saved PNG at the
+// original V14 geometry, including when a messenger would round an edge.
+fn resize_score(job: &Job, im: &RgbImage, step: f32, frame: &[u8]) -> Result<(u8, usize)> {
+    use image::imageops::{FilterType::Lanczos3, resize};
+    use jpeg_encoder::QuantizationTableType::{Default, ImageMagick};
+    let (w, h) = im.dimensions();
+    let long = w.max(h);
+    let limit = 1600.min((long * 900 + 512) / 1024);
+    let scale = |d| (d * limit + long / 2) / long;
+    let small = resize(im, scale(w), scale(h), Lanczos3);
+    let mut passed = 0;
+    let mut matches = 0;
+    for (quality, table) in [(70, Default), (78, ImageMagick)] {
+        let compressed = jpeg(&small, quality, table)?;
+        let restored = resize(&compressed, w, h, Lanczos3);
+        // Leave room for differences between JPEG implementations. Prefer
+        // frames that do not already need most of the parity budget.
+        let (values, _) =
+            Signal::new(&job.layout, gray(&restored).as_raw()).project(job.bits.len());
+        passed += (extract(job.profile, &values, step).as_deref() == Some(frame)) as u8;
+        matches += values
+            .iter()
+            .zip(&job.bits)
+            .filter(|(x, b)| ((**x / step as f64).round_ties_even() as i64 as u8 & 1) == **b)
+            .count();
+    }
+    Ok((passed, matches))
 }
 pub fn write(im: &RgbImage, frame: &[u8]) -> Result<RgbImage> {
     let p = profile(frame.len()).ok_or(INVALID)?;
@@ -333,18 +392,30 @@ pub fn write(im: &RgbImage, frame: &[u8]) -> Result<RgbImage> {
         if !job.checks(&candidate, step, frame) {
             continue;
         }
+        // Prefer the first (least intense) candidate that passes both tests.
+        // Never sacrifice the previous JPEG score to improve resized copies.
+        let resized = resize_score(&job, &candidate, step, frame)?;
+        if matches!(best, Some(((14, previous), _)) if previous >= resized) {
+            continue;
+        }
         let mut count = 0;
         // A small margin below Q60 accounts for differences between JPEG encoders.
         for quality in [75, 70, 65, 60, 57, 55] {
-            if job.checks(&jpeg(&candidate, quality)?, step, frame) {
+            let compressed = jpeg(
+                &candidate,
+                quality,
+                jpeg_encoder::QuantizationTableType::Default,
+            )?;
+            if job.checks(&compressed, step, frame) {
                 count += if quality >= 60 { 3 } else { 1 };
             }
         }
-        if count == 14 {
+        if count == 14 && resized == (2, 2 * job.bits.len()) {
             return Ok(candidate);
         }
-        if best.as_ref().is_none_or(|(score, _)| count > *score) {
-            best = Some((count, candidate))
+        let score = (count, resized);
+        if best.as_ref().is_none_or(|(old, _)| score > *old) {
+            best = Some((score, candidate))
         }
     }
     best.map(|(_, im)| im)

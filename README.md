@@ -1,6 +1,6 @@
 <p align="center"><img src="docs/media/cover.png" width="100%" alt="StegoGlyph · Windows / Android / iOS"></p>
 
-<p align="center"><a href="README.md">English</a> · <a href="README.es.md">Español</a> &nbsp; | &nbsp; <a href="docs/guide.md">User guide</a> · <a href="https://github.com/SrBernuy/StegoGlyph-AI/releases/download/v1.0.0/StegoGlyph-1.0.0-Demo.mp4">Watch the demo</a> · <a href="https://github.com/SrBernuy/StegoGlyph-AI/releases/tag/v1.0.0">v1.0.0</a></p>
+<p align="center"><a href="README.md">English</a> · <a href="README.es.md">Español</a> &nbsp; | &nbsp; <a href="docs/guide.md">User guide</a> · <a href="https://github.com/SrBernuy/StegoGlyph-AI/releases/download/v1.0.0/StegoGlyph-1.0.0-Demo.mp4">Watch the demo</a> · <a href="https://github.com/SrBernuy/StegoGlyph-AI/releases/tag/v1.0.1">v1.0.1</a></p>
 
 # StegoGlyph AI
 
@@ -10,11 +10,11 @@
 
 | Platform | Download | Installation |
 | --- | --- | --- |
-| Windows x64 | [ZIP](https://github.com/SrBernuy/StegoGlyph-AI/releases/download/v1.0.0/StegoGlyph-1.0.0-Windows-x64.zip) | Extract the whole folder and launch `stegoglyph.exe`. |
-| Android ARM64 | [APK](https://github.com/SrBernuy/StegoGlyph-AI/releases/download/v1.0.0/StegoGlyph-1.0.0-Android-arm64.apk) | Signed APK for manual installation. |
-| iOS 15+ | [IPA](https://github.com/SrBernuy/StegoGlyph-AI/releases/download/v1.0.0/StegoGlyph-1.0.0-iOS-unsigned.ipa) | Sign the device build before installing. |
+| Windows x64 | [ZIP](https://github.com/SrBernuy/StegoGlyph-AI/releases/download/v1.0.1/StegoGlyph-1.0.1-Windows-x64.zip) | Extract the whole folder and launch `stegoglyph.exe`. |
+| Android ARM64 | [APK](https://github.com/SrBernuy/StegoGlyph-AI/releases/download/v1.0.1/StegoGlyph-1.0.1-Android-arm64.apk) | Signed APK for manual installation. |
+| iOS 15+ | [IPA](https://github.com/SrBernuy/StegoGlyph-AI/releases/download/v1.0.1/StegoGlyph-1.0.1-iOS-unsigned.ipa) | Sign the device build before installing. |
 
-[SHA-256 checksums](https://github.com/SrBernuy/StegoGlyph-AI/releases/download/v1.0.0/SHA256SUMS.txt) · [Build from source](app/README.md)
+[SHA-256 checksums](https://github.com/SrBernuy/StegoGlyph-AI/releases/download/v1.0.1/SHA256SUMS.txt) · [Build from source](app/README.md)
 
 ## Try it in a minute
 
@@ -30,7 +30,7 @@ To make your own, select a photo in **Encode**, enter a message and tap **Encode
 
 Basic LSB substitution stores one message bit in the least significant position of a single color channel. StegoGlyph represents each bit through a combined brightness measurement across multiple pixels. In a picture of a lake, the encoder can use more of the texture in the trees and leave a smooth sky largely alone.
 
-The [planner](core/src/models.rs) combines a small neural network with local contrast and color measurements. The [encoder](core/src/detail.rs) tests candidate images at several JPEG quality settings before saving a PNG. A second network helps read the bits, and error correction can repair some damage. Resizing or recompression can still prevent recovery.
+The [planner](core/src/models.rs) combines a small neural network with local contrast and color measurements. The [encoder](core/src/detail.rs) tests candidate images at several JPEG quality settings before saving a PNG. A second network helps read the bits, and error correction can repair some damage. Decode now retries resized photos automatically. For the best chance of recovery, send the PNG as a file. Resizing or recompression can still prevent recovery.
 
 ## Who can read the message?
 

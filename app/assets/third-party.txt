@@ -1,4 +1,4 @@
-StegoGlyph 1.0.0  |  Native dependencies and resources
+StegoGlyph 1.0.1  |  Native dependencies and resources
 
 The project license applies to original StegoGlyph code. Third-party components retain their own licenses. Flutter packages are listed separately in the Flutter NOTICES bundle. The Sora and DM Sans licenses ship with the fonts.
 

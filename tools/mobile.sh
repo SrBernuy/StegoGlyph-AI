@@ -18,7 +18,7 @@ case "$1" in
     plutil -lint "$product/Info.plist"
     mkdir -p staging/Payload
     ditto "$product" staging/Payload/Runner.app
-    (cd staging && ditto -c -k --norsrc --keepParent Payload ../packages/StegoGlyph-1.0.0-unsigned.ipa)
+    (cd staging && ditto -c -k --norsrc --keepParent Payload ../packages/StegoGlyph-1.0.1-unsigned.ipa)
     ;;
   Android)
     ndk="${ANDROID_NDK_HOME:-${ANDROID_NDK:-}}"
@@ -30,7 +30,7 @@ case "$1" in
     mkdir -p "$dst"
     cp core/target/aarch64-linux-android/release/libstegoglyph.so "$dst/"
     (cd app && flutter build apk --release --target-platform android-arm64 --no-pub)
-    apk=packages/StegoGlyph-1.0.0-arm64-unsigned.apk
+    apk=packages/StegoGlyph-1.0.1-arm64-unsigned.apk
     src=app/build/app/outputs/flutter-apk/app-release.apk
     if [ ! -f "$src" ]; then src=app/build/app/outputs/apk/release/app-release-unsigned.apk; fi
     cp "$src" "$apk"

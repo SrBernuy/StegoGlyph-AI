@@ -1,4 +1,4 @@
-# Build StegoGlyph 1.0.0
+# Build StegoGlyph 1.0.1
 
 The Flutter shell runs a single local Rust library. Encode writes a separate PNG and decodes that PNG in memory before offering it for export. Decode shows the normalized literal and a separate reading. A blank password explicitly selects the unencrypted format.
 
@@ -22,7 +22,7 @@ Keep the entire Release folder together. CMake installs the Rust DLL next to the
 
 ## Mobile
 
-The [manual build workflow](../.github/workflows/mobile.yml) pins Flutter and Rust. Both jobs use [mobile.sh](../tools/mobile.sh). Check out the repository root and install the matching Rust target. The build downloads locked Flutter and Rust dependencies.
+The [manual build workflow](../.github/workflows/mobile.yml) pins Flutter and Rust. Both mobile jobs use [mobile.sh](../tools/mobile.sh). Check out the repository root and install the matching Rust target. The build downloads locked Flutter and Rust dependencies.
 
 - On macOS with Xcode and the iOS SDK, install the aarch64-apple-ios target and run `bash tools/mobile.sh iOS`.
 - On Linux x64 with Java 17 and Android SDK, NDK and build tools, install the aarch64-linux-android target and run `bash tools/mobile.sh Android`. Set ANDROID_HOME and ANDROID_NDK_HOME to the SDK and NDK directories.
@@ -44,7 +44,7 @@ flutter test --no-pub --dart-define="SG_LIBRARY=$lib" --dart-define="SG_PHOTO=$p
 
 The V14 wire format is unchanged. Use V13.1 for earlier pictures. Input is a static PNG, JPEG or supported HEIC up to 50 MP and 3:1. The output short side is 1024 px. Prefer sending the PNG as a file. Resizing, cropping or transcoding can prevent recovery.
 
-Import applies an absolute 128 MiB file limit and a smaller dynamic threshold. The app allows one fifth of the import budget for the file. The budget is 60% of estimated available memory, capped at 1536 MiB, with a 320 MiB fallback when the estimate is unavailable. The decoder also checks pixel dimensions and estimated workspace. Memory pressure may change during an operation. Flutter streams the picker source into one native input buffer. Rust returns a lossless working PNG. Decode retains the original dimensions.
+Import applies an absolute 128 MiB file limit and a smaller dynamic threshold. The app allows one fifth of the import budget for the file. The budget is 60% of estimated available memory, capped at 1536 MiB, with a 320 MiB fallback when the estimate is unavailable. The decoder also checks pixel dimensions and estimated workspace. Memory pressure may change during an operation. Flutter streams the picker source into one native input buffer. Rust returns a lossless working PNG. Decode first checks native V14 images at their original size. For resized inputs, it tries up to five nearby aspect-preserving dimensions. The password step reuses the matched raster. The source file stays untouched.
 
 English messages contain 1–256 UTF-8 bytes after lowercasing and whitespace removal. The sender records corrections to the shared word model when needed. A single space represents a whitespace run. If the sender typed no spaces, suggested breaks are labeled and can be wrong. The app does not guess the content of a failed authentication.
 

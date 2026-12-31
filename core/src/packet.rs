@@ -74,6 +74,17 @@ pub fn needs_password(p: &[u8]) -> Result<bool> {
     }
     Ok(p[0] & 4 != 0)
 }
+pub fn valid_candidate(p: &[u8]) -> bool {
+    match needs_password(p) {
+        Ok(true) => true,
+        Ok(false) => valid_checksum(p),
+        Err(_) => false,
+    }
+}
+fn valid_checksum(p: &[u8]) -> bool {
+    let m = p.len() - 4;
+    crc32fast::hash(&p[..m]).to_be_bytes() == p[m..]
+}
 pub fn unseal(p: &[u8], pass: &str) -> Result<Reading> {
     let encrypted = needs_password(p)?;
     let data = Zeroizing::new(if encrypted {
@@ -92,7 +103,7 @@ pub fn unseal(p: &[u8], pass: &str) -> Result<Reading> {
             .map_err(|_| INVALID)?
     } else {
         let m = p.len() - 4;
-        if crc32fast::hash(&p[..m]).to_be_bytes() != p[m..] {
+        if !valid_checksum(p) {
             return Err(INVALID);
         }
         if !pass.is_empty() {

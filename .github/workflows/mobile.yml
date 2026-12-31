@@ -1,9 +1,53 @@
-name: StegoGlyph mobile packages
+name: StegoGlyph release packages
 on:
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
+  windows:
+    name: Windows x64 build and tests
+    runs-on: windows-2022
+    timeout-minutes: 30
+    env:
+      RUSTUP_TOOLCHAIN: 1.101.0
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Pin Flutter and Rust
+        run: |
+          git clone --quiet --depth=1 --branch 3.50.4 https://github.com/flutter/flutter.git "$env:RUNNER_TEMP/flutter"
+          if ((git -C "$env:RUNNER_TEMP/flutter" rev-parse HEAD) -ne 'fd84ba6db81a704a5cc59ea539c3ecc244c930b3') { throw 'Unexpected Flutter revision' }
+          "$env:RUNNER_TEMP/flutter/bin" >> $env:GITHUB_PATH
+          rustup toolchain install 1.101.0 --profile minimal
+      - name: Test and build the engine
+        run: |
+          cargo test --locked --release --manifest-path core/Cargo.toml
+          if ($LASTEXITCODE) { throw 'Tests failed' }
+          cargo build --locked --release --manifest-path core/Cargo.toml
+      - name: Test and build the app
+        working-directory: app
+        run: |
+          flutter pub get --enforce-lockfile
+          if ($LASTEXITCODE) { throw 'Dependency resolution failed' }
+          flutter analyze --no-pub
+          if ($LASTEXITCODE) { throw 'Analysis failed' }
+          flutter test --no-pub
+          if ($LASTEXITCODE) { throw 'Tests failed' }
+          flutter build windows --release --no-pub
+      - name: Package portable app
+        run: |
+          Copy-Item -Recurse app/build/windows/x64/runner/Release StegoGlyph
+          Copy-Item LICENSE.md StegoGlyph/
+          Compress-Archive -Path StegoGlyph -DestinationPath StegoGlyph-1.0.1-Windows-x64.zip
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: StegoGlyph-1.0.1-Windows
+          path: StegoGlyph-1.0.1-Windows-x64.zip
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 0
   mobile:
     name: ${{ matrix.os }} build
     runs-on: ${{ matrix.runner }}
@@ -40,7 +84,7 @@ jobs:
           cp -R packages "$GITHUB_WORKSPACE/"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: StegoGlyph-1.0.0-${{ matrix.os }}
+          name: StegoGlyph-1.0.1-${{ matrix.os }}
           path: packages/*
           retention-days: 7
           if-no-files-found: error

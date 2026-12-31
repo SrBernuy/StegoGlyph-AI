@@ -17,6 +17,8 @@ const TOO_BIG: &str = "Choose a photo up to 50 megapixels.";
 const LARGE_FILE: &str = "Choose a file up to 128 MiB.";
 const MEMORY: &str = "Not enough memory for this photo. Close other apps or choose a smaller one.";
 const NO_MESSAGE: &str = "No readable V14 message found. Try the original PNG.";
+const RESIZED: &str =
+    "No readable message after resizing. Ask the sender for the original PNG as a file.";
 const MIB: usize = 1024 * 1024;
 const MAX_FILE: usize = 128 * MIB;
 
@@ -40,9 +42,6 @@ impl Import {
     // Check dimensions before allocating the full raster.
     fn check(&self, len: usize, w: u32, h: u32, heic: bool) -> Result<()> {
         dimensions(w, h)?;
-        if self.reading && w.min(h) != 1024 {
-            return Err("Unexpected image size. Try the original PNG without resizing.");
-        }
         let pixels = w as u64 * h as u64;
         let raster = pixels * if heic { 18 } else { 8 };
         let scale = if w.min(h) == 1024 {
@@ -143,12 +142,36 @@ fn append_png(out: &RgbImage, mut png: Vec<u8>) -> Result<Vec<u8>> {
     .map_err(|_| BAD_IMAGE)?;
     Ok(png)
 }
-// Return [password required, ...lossless working PNG]. Only Encode may resize.
+// V14 uses the exact raster geometry for its layout. A messenger rounds both
+// dimensions independently, so rounding their ratio back once can miss by 1-2 px.
+// Always resample from the input, never from a previous attempt. Retain only
+// the matching raster so the password step can read it without guessing again.
+fn recover(im: RgbImage) -> Result<(RgbImage, zeroize::Zeroizing<Vec<u8>>)> {
+    let (w, h) = im.dimensions();
+    let short = w.min(h);
+    if short == 1024 {
+        let frame = detail::read(&im).map_err(|_| NO_MESSAGE)?;
+        return Ok((im, zeroize::Zeroizing::new(frame)));
+    }
+    let long = (w.max(h) * 1024 + short / 2) / short;
+    for len in [long, long + 1, long - 1, long + 2, long - 2] {
+        if !(1024..=3072).contains(&len) {
+            continue;
+        }
+        let (a, b) = if w > h { (len, 1024) } else { (1024, len) };
+        let candidate = image::imageops::resize(&im, a, b, image::imageops::FilterType::Lanczos3);
+        if let Ok(frame) = detail::read(&candidate) {
+            return Ok((candidate, zeroize::Zeroizing::new(frame)));
+        }
+    }
+    Err(RESIZED)
+}
+// Return [password required, ...lossless working PNG].
 // The UI can release the original as soon as the import completes.
 fn prepare(bytes: &[u8], import: Import) -> Result<Vec<u8>> {
     let im = load_with(bytes, import)?;
     if import.reading {
-        let frame = zeroize::Zeroizing::new(detail::read(&im).map_err(|_| NO_MESSAGE)?);
+        let (im, frame) = recover(im)?;
         let protected = packet::needs_password(&frame).map_err(|_| NO_MESSAGE)?;
         append_png(&im, vec![protected as u8])
     } else {
@@ -170,12 +193,7 @@ pub fn encode(bytes: &[u8], text: &str, password: &str) -> Result<Vec<u8>> {
     Ok(png)
 }
 fn read(bytes: &[u8], pass: &str) -> Result<packet::Reading> {
-    let img = load(bytes)?;
-    if img.width().min(img.height()) != 1024 {
-        return Err("Unexpected image size. Try the original PNG without resizing.");
-    }
-    let data = detail::read(&img)?;
-    drop(img);
+    let (_, data) = recover(load(bytes)?)?;
     packet::unseal(&data, pass)
 }
 pub fn decode(bytes: &[u8], password: &str) -> Result<Vec<u8>> {

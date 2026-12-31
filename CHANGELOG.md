@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.1 · Build 17
+
+- Decode accepts resized photos and retries nearby dimensions to account for rounding by messaging apps. A second reading pass compensates for blur.
+- Encode tests two reduced JPEG copies before selecting a PNG. This may take longer. The V14 format and password handling are unchanged.
+- If recovery fails, the app asks for the original PNG. Recompression, cropping or other edits can still destroy the message.
+
 ## 1.0.0 · Build 16
 
 First public release of StegoGlyph for Windows x64, Android ARM64 and iOS ARM64.

@@ -143,9 +143,57 @@ fn import_limits() {
         ..rich
     };
     assert!(read.check(3 * MIB, 1536, 1024, false).is_ok());
-    assert!(read.check(3 * MIB, 1536, 1023, false).is_err());
+    for (w, h) in [(1536, 1023), (1599, 900), (900, 1600), (1800, 3200)] {
+        assert!(read.check(3 * MIB, w, h, false).is_ok());
+    }
+    assert_eq!(read.check(10 * MIB, 8000, 8000, false), Err(TOO_BIG));
+    assert_eq!(
+        Import {
+            reading: true,
+            ..tight
+        }
+        .check(56 * MIB, 8000, 6000, false),
+        Err(MEMORY)
+    );
     assert!(packet::needs_password(&[]).is_err());
     assert!(packet::needs_password(&[0xe4, 0, 1]).is_err());
+}
+#[test]
+fn resized_messenger_photos() {
+    use image::imageops::{FilterType, resize};
+    let reading = Import {
+        budget: 320 * MIB,
+        reading: true,
+    };
+    let base = load(&cover()).unwrap();
+    for (w, h, password) in [(1599, 900, "test only"), (900, 1600, "")] {
+        let portrait = h > w;
+        let (a, b) = if portrait { (1024, 1820) } else { (1820, 1024) };
+        let src = resize(&base, a, b, FilterType::Triangle);
+        let plain = append_png(&src, vec![]).unwrap();
+        let png = encode(&plain, "meet at noon", password).unwrap();
+        let small = resize(&load(&png).unwrap(), w, h, FilterType::Lanczos3);
+        let mut jpeg = vec![];
+        image::codecs::jpeg::JpegEncoder::new_with_quality(&mut jpeg, 88)
+            .encode_image(&small)
+            .unwrap();
+        let photo = prepare(&jpeg, reading).unwrap();
+        assert_eq!(photo[0] != 0, !password.is_empty());
+        // Neighboring sizes can decode the same frame. The recovered text
+        // and password must match even when rounding differs by one pixel.
+        let (rw, rh) = load(&photo[1..]).unwrap().dimensions();
+        assert_eq!(rw.min(rh), 1024);
+        assert!(rw.abs_diff(a) <= 1 && rh.abs_diff(b) <= 1);
+        let direct = read(&jpeg, password).unwrap();
+        assert_eq!(direct.text, "meet at noon");
+        assert_eq!(read(&photo[1..], password).unwrap().text, direct.text);
+        assert!(decode(&photo[1..], "incorrect").is_err());
+    }
+    let negative = resize(&base, 900, 1600, FilterType::Triangle);
+    assert_eq!(
+        prepare(&append_png(&negative, vec![]).unwrap(), reading),
+        Err(RESIZED)
+    );
 }
 #[test]
 fn invalid_inputs() {
