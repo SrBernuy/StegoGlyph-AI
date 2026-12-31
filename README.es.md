@@ -30,7 +30,7 @@ Para crear una imagen, abre **Encode**, elige una fotografía y escribe tu mensa
 
 El método LSB básico guarda un bit del mensaje en la posición menos significativa de un canal de color de un píxel. StegoGlyph representa cada bit mediante una medida conjunta del brillo de varios píxeles. En una foto de un lago, por ejemplo, puede aprovechar la textura de los árboles y dejar el cielo liso casi intacto.
 
-El [planificador](core/src/models.rs) combina una pequeña red neuronal con medidas de contraste y color local. El [codificador](core/src/detail.rs) prueba distintas versiones de la foto con varias calidades JPEG antes de guardar el PNG. Una segunda red ayuda a leer los bits y la corrección de errores permite reparar parte de los daños. Decode ahora intenta recuperar autom�ticamente las fotos redimensionadas. Para conservar el mensaje, env�a el PNG como archivo. Redimensionar o volver a comprimir la imagen puede impedir la lectura.
+El [planificador](core/src/models.rs) combina una pequeña red neuronal con medidas de contraste y color local. El [codificador](core/src/detail.rs) prueba distintas versiones de la foto con varias calidades JPEG antes de guardar el PNG. Una segunda red ayuda a leer los bits y la corrección de errores permite reparar parte de los daños. Decode ahora intenta recuperar automáticamente las fotos redimensionadas. Para conservar el mensaje, envía el PNG como archivo. Redimensionar o volver a comprimir la imagen puede impedir la lectura.
 
 ## ¿Quién puede leer el mensaje?
 
